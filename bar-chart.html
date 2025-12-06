@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Category Bar Chart</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+     <link rel="stylesheet" href="bar-style.css">
+</head>
+<body>
+
+<h1>Category Wise Chart</h1>
+<canvas id="barChart" width="400" height="200"></canvas>
+<a href="index.html" class="back-btn">← Back</a>
+
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+    let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+    if(expenses.length === 0){ alert("No data! Add some expenses."); return; }
+
+    const categoryTotals = {};
+    expenses.forEach(exp => {
+        categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
+    });
+
+    const labels = Object.keys(categoryTotals);
+    const data = Object.values(categoryTotals);
+
+    const ctx = document.getElementById("barChart").getContext("2d");
+
+    new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Expenses by Category",
+                data: data,
+                backgroundColor: ["#007bff","#28a745","#ffc107","#8e44ad","#dc3545"]
+            }]
+        },
+        options: { responsive:true, plugins:{legend:{display:false}} }
+    });
+});
+</script>
+
+</body>
+</html>

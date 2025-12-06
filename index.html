@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Expense Tracker</title>
+    <link rel="stylesheet" href="bar-style.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<h1>Expense Tracker</h1>
+
+<div class="form-container">
+    <label>Date:</label>
+    <input type="date" id="dateInput"><br>
+
+    <label>Amount:</label>
+    <input type="number" id="amountInput"><br>
+
+    <label>Description:</label>
+    <input type="text" id="descInput"><br>
+
+    <label>Category:</label>
+    <select id="categoryInput">
+        <option value="Food">Food</option>
+        <option value="Transport">Transport</option>
+        <option value="Shopping">Shopping</option>
+        <option value="Gym">Gym</option>
+        <option value="Other">Other</option>
+    </select><br><br>
+
+    <button id="addBtn" onclick="addExpense()">Add Expense</button>
+    <button onclick="exportExcel()">Export to Excel</button>
+</div>
+
+<h2>Expense List</h2>
+<table id="expenseTable">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Amount (₹)</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- Expenses will appear here -->
+    </tbody>
+</table>
+
+<br>
+<a href="bar-chart.html">View Category Chart</a>
+<a href="monthly-chart.html">View Monthly Chart</a>
+
+<script>
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+function addExpense() {
+    const date = document.getElementById("dateInput").value;
+    const amount = Number(document.getElementById("amountInput").value);
+    const desc = document.getElementById("descInput").value;
+    const cat = document.getElementById("categoryInput").value;
+    const addBtn = document.getElementById("addBtn");
+
+    if(!date || !amount || !desc) {
+        alert("Please fill all fields!");
+        return;
+    }
+
+    const editId = addBtn.dataset.editId;
+
+    if(editId) {
+        const index = expenses.findIndex(e => e.id == editId);
+        if(index !== -1) {
+            expenses[index] = {id: Number(editId), date, amount, description: desc, category: cat};
+        }
+        addBtn.innerText = "Add Expense";
+        delete addBtn.dataset.editId;
+    } else {
+        expenses.push({id: Date.now(), date, amount, description: desc, category: cat});
+    }
+
+    localStorage.setItem("expenses", JSON.stringify(expenses));
+
+    // Reset form
+    document.getElementById("dateInput").value = "";
+    document.getElementById("amountInput").value = "";
+    document.getElementById("descInput").value = "";
+    document.getElementById("categoryInput").value = "Food";
+
+    renderTable();
+}
+
+function renderTable() {
+    const tbody = document.querySelector("#expenseTable tbody");
+    tbody.innerHTML = "";
+
+    expenses.forEach(exp => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${exp.date}</td>
+            <td>₹${exp.amount}</td>
+            <td>${exp.description}</td>
+            <td>${exp.category}</td>
+            <td>
+                <button onclick="editExpense(${exp.id})">Edit</button>
+                <button onclick="deleteExpense(${exp.id})">Delete</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function editExpense(id) {
+    const exp = expenses.find(e => e.id === id);
+    if(!exp) return;
+
+    document.getElementById("dateInput").value = exp.date;
+    document.getElementById("amountInput").value = exp.amount;
+    document.getElementById("descInput").value = exp.description;
+    document.getElementById("categoryInput").value = exp.category;
+
+    const addBtn = document.getElementById("addBtn");
+    addBtn.innerText = "Update Expense";
+    addBtn.dataset.editId = id;
+}
+
+function deleteExpense(id) {
+    expenses = expenses.filter(e => e.id !== id);
+    localStorage.setItem("expenses", JSON.stringify(expenses));
+    renderTable();
+}
+
+function exportExcel() {
+    if(expenses.length === 0) {
+        alert("No data to export!");
+        return;
+    }
+
+    const excelData = [["ID","Date","Amount","Description","Category"]];
+    expenses.forEach(exp => {
+        excelData.push([exp.id, exp.date, exp.amount, exp.description, exp.category]);
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(excelData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Expenses");
+    XLSX.writeFile(wb, "expenses.xlsx");
+}
+
+// Initial render
+renderTable();
+</script>
+
+</body>
+</html>
